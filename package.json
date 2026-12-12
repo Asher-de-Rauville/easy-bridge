@@ -1,0 +1,9 @@
+{
+  "name": "easy-bridge",
+  "private": true,
+  "workspaces": ["engine"],
+  "scripts": {
+    "test": "npm run test --workspace engine",
+    "typecheck": "npm run typecheck --workspace engine"
+  }
+}
