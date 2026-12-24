@@ -39,7 +39,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "sounds": "node scripts/make-sounds.mjs"
+    "sounds": "node scripts/make-sounds.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "private": true
 }

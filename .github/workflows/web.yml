@@ -30,11 +30,9 @@ jobs:
         run: npx expo export --platform web --output-dir dist
         env:
           CI: 1
-      - name: Prepare for GitHub Pages
-        working-directory: app/dist
-        run: |
-          cp index.html 404.html
-          touch .nojekyll
+      - name: Prepare for GitHub Pages (iPhone icon, fallback page)
+        working-directory: app
+        run: node scripts/web-postbuild.mjs dist /easy-bridge
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
