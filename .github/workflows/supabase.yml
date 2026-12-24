@@ -53,7 +53,8 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           supabase link --project-ref "$PROJECT_REF"
-          supabase db push --remote --include-all --yes
+          # The connection to the database sometimes fails on GitHub's machines; try a few times.
+          for i in 1 2 3; do supabase db push --remote --include-all --yes && break; [ $i = 3 ] && exit 1; sleep 15; done
       - name: Deploy the functions
         if: steps.secrets.outputs.ready == 'true'
         run: supabase functions deploy --use-api --yes
