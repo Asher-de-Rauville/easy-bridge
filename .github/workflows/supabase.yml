@@ -52,7 +52,7 @@ jobs:
       - name: Update the database
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          supabase link --project-ref "$PROJECT_REF"
+          for i in 1 2 3 4; do supabase link --project-ref "$PROJECT_REF" && break; [ $i = 4 ] && exit 1; sleep 30; done
           # The connection to the database sometimes fails on GitHub's machines; try a few times.
           for i in 1 2 3; do supabase db push --remote --include-all --yes && break; [ $i = 3 ] && exit 1; sleep 15; done
       - name: Deploy the functions
