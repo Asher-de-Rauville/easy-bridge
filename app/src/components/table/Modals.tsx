@@ -9,7 +9,7 @@ import { Button, H2, H3, ProgressBar } from '@/components/ui';
 import { PlayingCard } from '@/components/cards/PlayingCard';
 import { AuctionTable, CallText } from './Bidding';
 import { fonts, radius, useTheme } from '@/theme';
-import { useProfile } from '@/state/profile';
+import { useAccount } from '@/state/account';
 
 /** A sheet that rises from the bottom. */
 export function Sheet({ visible, onClose, children, title, wide }: {
@@ -72,7 +72,7 @@ function ScoreLines({ result }: { result: HandResult }) {
 /** "+25 XP" with the parts, and the XP bar moving on. */
 function XpPanel({ xp, levelUp }: { xp: XpAward; levelUp: number | null }) {
   const t = useTheme();
-  const { profile } = useProfile();
+  const { profile } = useAccount();
   const p = levelProgress(profile.xp);
   const scale = useSharedValue(0.4);
   useEffect(() => { scale.value = withSequence(withSpring(1.15, { damping: 8 }), withSpring(1)); }, []);
@@ -89,8 +89,8 @@ function XpPanel({ xp, levelUp }: { xp: XpAward; levelUp: number | null }) {
   );
 }
 
-export function ResultSheet({ visible, result, match, xp, levelUp, practice, onNext, onAllHands, onScoreSheet, onLeave }: {
-  visible: boolean; result: HandResult; match: MatchState; xp: XpAward | null; levelUp: number | null; practice: boolean;
+export function ResultSheet({ visible, result, match, xp, levelUp, practice, note, onNext, onAllHands, onScoreSheet, onLeave }: {
+  visible: boolean; result: HandResult; match: MatchState; xp: XpAward | null; levelUp: number | null; practice: boolean; note?: string;
   onNext: () => void; onAllHands: () => void; onScoreSheet: () => void; onLeave: () => void;
 }) {
   const t = useTheme();
@@ -121,6 +121,7 @@ export function ResultSheet({ visible, result, match, xp, levelUp, practice, onN
           <Text style={{ fontFamily: fonts.bold, color: '#fff' }}>You {result.completed.totals[0]} · They {result.completed.totals[1]}</Text>
         </View>
       )}
+      {note && <Text style={{ fontFamily: fonts.body, color: t.gold }}>{note}</Text>}
       {xp ? <XpPanel xp={xp} levelUp={levelUp} /> : practice ? (
         <Text style={{ fontFamily: fonts.body, color: t.textDim }}>Practice hand: no XP, and it does not count in your stats.</Text>
       ) : null}

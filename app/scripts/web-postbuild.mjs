@@ -1,10 +1,10 @@
 // After `expo export --platform web`: add the iPhone home-screen icon and app name, and a fallback page for GitHub Pages.
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = join(app, process.argv[2] ?? 'dist');
+const dist = resolve(app, process.argv[2] ?? 'dist');
 const base = process.argv[3] ?? '/easy-bridge';
 copyFileSync(join(app, 'assets', 'apple-touch-icon.png'), join(dist, 'apple-touch-icon.png'));
 const file = join(dist, 'index.html');

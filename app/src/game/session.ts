@@ -1,73 +1,82 @@
 /**
- * A game against the computer, played on the phone: the match, the current hand,
- * who controls which seat, undo, and the Duplicate "other table".
- * The rules themselves all live in @easy-bridge/engine.
+ * A game against the computer on the phone: the match, the current hand, who
+ * controls which seat, undo, and talking to the server.
+ *
+ * With an account, the server deals each hand and checks it when it ends
+ * (see engine/src/solo.ts and supabase/functions). Without one, or when the
+ * server cannot be reached, the phone deals and the hand earns no XP.
  */
 import {
-  Difficulty, GameType, HandAction, HandState, MatchState, OtherTableResult, Seat, ScoringMethod,
-  applyAction, computerAction, dealHands, deciderNow, declarerProgress, isDummyVisible, newHand, newMatch,
-  newSeed, nextHandConfig, replayHand, sideOf, dummyOf, duplicateScore,
+  HandAction, HandConfig, HandResult, HandState, Hands, MatchState, OtherTableResult, Seat, SoloOptions, XpAward,
+  applyAction, computerAction, deciderNow, dummyOf, isDummyVisible, isSoloPractice, newHand, newSeed, newSoloMatch,
+  otherTableResult, prepareSoloHand, replayHand, soloControls, SOLO_HUMAN, SOLO_PARTNER, Difficulty,
 } from '@easy-bridge/engine';
+import { callFunction } from '@/lib/api';
+import type { ProfileRow } from '@/state/account';
 
-/** You always sit South; your partner is North. */
-export const HUMAN: Seat = 2;
-export const PARTNER: Seat = 0;
-
-export interface GameOptions {
-  type: GameType;
-  difficulty: Difficulty;
-  /** Practice: see every hand. */
-  openHands: boolean;
-  /** Practice: deal your side the stronger cards. */
-  stronger: boolean;
-  /** Bridge for two: how it is scored. */
-  honeymoonScoring?: Exclude<ScoringMethod, 'mini'>;
-}
+export const HUMAN: Seat = SOLO_HUMAN;
+export const PARTNER: Seat = SOLO_PARTNER;
+export type GameOptions = SoloOptions;
 
 export interface Game {
   options: GameOptions;
   match: MatchState;
   hand: HandState;
-  /** Seed of this deal (kept so a hand can be replayed exactly). */
-  seed: string;
+  /** Seed for the computer players (the server gives it, so it can check their moves). */
+  aiSeed: string;
   board?: number;
   chicagoDeal?: number;
   /** Practice hands earn no XP and do not count as games. */
   practice: boolean;
   undoUsed: boolean;
+  /** Set when the server dealt this hand and will score it. */
+  online: { sessionId: string; handId: string } | null;
 }
 
-export const isPractice = (o: GameOptions) => o.openHands || o.stronger;
-
-function deal(options: GameOptions, match: MatchState): Omit<Game, 'options' | 'match' | 'practice' | 'undoUsed'> {
-  const cfg = nextHandConfig(match);
-  const { board, chicagoDeal, ...config } = cfg;
-  const seed = newSeed();
-  const hands = dealHands(seed, config.dealer, options.stronger ? { strongerFor: 0 } : {});
-  return { hand: newHand(config, hands), seed, board, chicagoDeal };
+interface StartReply {
+  sessionId: string;
+  handId: string;
+  aiSeed: string;
+  options: GameOptions;
+  match: MatchState;
+  deal: { config: HandConfig; board?: number; chicagoDeal?: number; hands: Hands };
 }
 
-export function startGame(options: GameOptions): Game {
-  const match = newMatch({ type: options.type, honeymoonScoring: options.honeymoonScoring, firstDealer: 0 });
-  return { options, match, ...deal(options, match), practice: isPractice(options), undoUsed: false };
+export interface FinishReply {
+  result: HandResult | null;
+  match: MatchState;
+  xp: XpAward | null;
+  practice: boolean;
+  profile: ProfileRow;
 }
 
-export function nextDeal(g: Game, match: MatchState): Game {
-  return { ...g, match, ...deal(g.options, match), practice: isPractice(g.options), undoUsed: false };
+function fromDeal(options: GameOptions, match: MatchState, deal: StartReply['deal'], aiSeed: string, online: Game['online']): Game {
+  return {
+    options, match, aiSeed, online,
+    hand: newHand(deal.config, deal.hands),
+    board: deal.board, chicagoDeal: deal.chicagoDeal,
+    practice: isSoloPractice(options), undoUsed: false,
+  };
 }
 
-/** Same match, same dealer and vulnerability, new cards (after a passed-out or 20–20 deal). */
-export const redeal = (g: Game, match: MatchState) => nextDeal(g, match);
-
-/**
- * Seats you play. Always South. When your side declares you also play North,
- * whether North is the declarer or the dummy.
- */
-export function humanControls(s: HandState, seat: Seat): boolean {
-  if (seat === HUMAN) return true;
-  if (seat !== PARTNER) return false;
-  return s.phase !== 'auction' && !!s.contract && sideOf(s.contract.declarer) === 0;
+/** Deal on the phone (no account, or offline). */
+export function localGame(options: GameOptions, match: MatchState = newSoloMatch(options)): Game {
+  return fromDeal(options, match, prepareSoloHand(match, options, newSeed()), newSeed(), null);
 }
+
+/** Ask the server to deal: the first hand of a new game, or the next hand of `sessionId`. */
+export async function serverDeal(options: GameOptions, sessionId?: string): Promise<Game> {
+  const r = await callFunction<StartReply>('start-solo-hand', sessionId ? { sessionId } : { options });
+  return fromDeal(r.options, r.match, r.deal, r.aiSeed, { sessionId: r.sessionId, handId: r.handId });
+}
+
+/** Send the finished hand to the server to be checked, scored and turned into XP. */
+export function serverFinish(g: Game): Promise<FinishReply> {
+  if (!g.online) throw new Error('Not an online hand');
+  return callFunction<FinishReply>('finish-solo-hand', { handId: g.online.handId, actions: g.hand.actions, undoUsed: g.undoUsed });
+}
+
+export const humanControls = soloControls;
 
 /** The seat whose card or call is wanted now, if it is yours to choose. */
 export function humanSeatToAct(s: HandState): Seat | null {
@@ -111,20 +120,24 @@ export function act(g: Game, action: HandAction): Game {
   return { ...g, hand: applyAction(g.hand, action) };
 }
 
-/** The computer's move for the seat to act. */
+/**
+ * The computer's move for the seat to act. Computer seats always use the game's level and the
+ * server's seed, so the server can check them. "Play out the rest" plays your seats at Normal.
+ */
 export function computerMove(g: Game, autopilot = false): HandAction {
-  const difficulty = autopilot && humanSeatToAct(g.hand) !== null ? 'normal' : g.options.difficulty;
-  return computerAction(g.hand, { difficulty, seed: g.seed }).action;
+  const yours = humanSeatToAct(g.hand) !== null;
+  const difficulty: Difficulty = autopilot && yours ? 'normal' : g.options.difficulty;
+  return computerAction(g.hand, { difficulty, seed: yours ? 'autopilot:' + g.aiSeed : g.aiSeed }).action;
 }
 
 /**
- * Duplicate: four computer players play the same cards at the other table.
- * Runs a few actions at a time so the phone stays responsive.
+ * Offline Duplicate: four computer players play the same cards at the other table, on the phone.
+ * Runs a few moves at a time so the screen stays responsive.
  */
-export function playOtherTable(g: Game, isCancelled: () => boolean): Promise<OtherTableResult> {
+export function playOtherTableLocally(g: Game, isCancelled: () => boolean): Promise<OtherTableResult> {
   return new Promise((resolve, reject) => {
     let s = newHand(g.hand.config, g.hand.original);
-    const opts = { difficulty: (g.options.difficulty === 'expert' ? 'normal' : g.options.difficulty) as Difficulty, seed: 'other:' + g.seed };
+    const opts = { difficulty: (g.options.difficulty === 'expert' ? 'normal' : g.options.difficulty) as Difficulty, seed: 'other:' + g.aiSeed };
     const step = () => {
       if (isCancelled()) return reject(new Error('cancelled'));
       try {
@@ -134,19 +147,8 @@ export function playOtherTable(g: Game, isCancelled: () => boolean): Promise<Oth
         return reject(e);
       }
       if (s.phase !== 'done') { setTimeout(step, 0); return; }
-      const contract = s.noPlay ? null : s.contract;
-      if (!contract) return resolve({ contract: null, tricks: 0, nsScore: 0 });
-      const side = sideOf(contract.declarer);
-      const tricks = s.tricksWon[side];
-      const score = duplicateScore(contract, tricks, s.config.vulnerable[side]);
-      resolve({ contract, tricks, nsScore: side === 0 ? score : -score });
+      resolve(otherTableResult(s));
     };
     setTimeout(step, 0);
   });
-}
-
-export function progressText(s: HandState): string | null {
-  const p = declarerProgress(s);
-  if (!p || !s.contract) return null;
-  return `${p.won} of ${p.needed}`;
 }

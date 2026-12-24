@@ -16,3 +16,4 @@ export { heuristicCard } from './ai/cardplay';
 export type { PlayDecision } from './ai/cardplay';
 export { computerAction, hint, chooseCard, chooseContract, playOutWithComputers, playOutRest } from './ai/index';
 export type { AiOptions, AiDecision, Difficulty } from './ai/index';
+export * from './solo';

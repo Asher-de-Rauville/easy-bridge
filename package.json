@@ -8,6 +8,8 @@
   "scripts": {
     "test": "npm run test --workspace engine",
     "typecheck": "npm run typecheck --workspace engine && npm run typecheck --workspace app",
-    "start": "npm run start --workspace app"
+    "start": "npm run start --workspace app",
+    "build:functions": "node scripts/build-functions.mjs",
+    "check:functions": "node scripts/build-functions.mjs && cd supabase/functions && npx --yes deno@2 check */index.ts"
   }
 }

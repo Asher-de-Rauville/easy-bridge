@@ -12,7 +12,7 @@ export function BackHeader({ title }: { title: string }) {
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { tap(); router.back(); }}
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }}
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.panel, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: '#fff' }}>‹</Text>
       </Pressable>

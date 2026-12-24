@@ -1,0 +1,13 @@
+# Supabase settings used when deploying from GitHub Actions (see .github/workflows/supabase.yml).
+project_id = "easy-bridge"
+
+# The functions check the signed-in player themselves (see _shared/common.ts),
+# so they work with both the legacy and the new Supabase API keys.
+[functions.start-solo-hand]
+verify_jwt = false
+
+[functions.finish-solo-hand]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

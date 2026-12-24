@@ -7,38 +7,47 @@ import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
 import { Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SettingsProvider } from '@/state/settings';
-import { ProfileProvider } from '@/state/profile';
+import { AccountProvider, useAccount } from '@/state/account';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ LilitaOne_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
-  const t = useTheme();
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
-  if (!loaded && !error) return null;
+  const [fontsLoaded, fontError] = useFonts({ LilitaOne_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
-      <SettingsProvider>
-        <ProfileProvider>
+      <AccountProvider>
+        <SettingsProvider>
           <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: t.felt2 },
-              animation: 'slide_from_right',
-            }}
-          >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="new-game" />
-            <Stack.Screen name="game" options={{ animation: 'fade' }} />
-            <Stack.Screen name="how-to-play" />
-            <Stack.Screen name="cards" />
-          </Stack>
-        </ProfileProvider>
-      </SettingsProvider>
+          <Routes />
+        </SettingsProvider>
+      </AccountProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Logged out: the welcome screens. Logged in: straight to PLAY. Stays logged in until you log out. */
+function Routes() {
+  const t = useTheme();
+  const { ready, signedIn } = useAccount();
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.felt2 }, animation: 'slide_from_right' }}>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="new-game" />
+        <Stack.Screen name="game" options={{ animation: 'fade' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Screen name="how-to-play" />
+      <Stack.Screen name="cards" />
+      <Stack.Screen name="reset-password" />
+    </Stack>
   );
 }

@@ -9,7 +9,8 @@ with the full official rules and scoring.
 |---|---|
 | `engine/` | The rules engine, in plain TypeScript: dealing, auction, play, every scoring method, IMPs, XP, and the computer players. The app and the server both use it. |
 | `app/` | The Expo (React Native) app |
-| `functions/` | Firebase Cloud Functions, the game server *(stage 3)* |
+| `supabase/` | The server (Supabase): the database with its access rules (`migrations/`) and the Edge Functions that deal, check and score hands (`functions/`) |
+| `scripts/` | `build-functions.mjs` bundles the engine for the Edge Functions |
 
 ## Run the app on your phone (Expo Go)
 
@@ -47,3 +48,25 @@ What it covers:
   - Bidding is natural point-count bidding with Stayman, Jacoby transfers, Blackwood, takeout doubles, weak twos and penalty doubles. Every call comes with a plain-English reason, which hints reuse.
   - Card play: Beginner uses rules of thumb; Normal and Expert look ahead over sampled layouts of the unseen cards. Expert also uses what the bidding showed.
 - **Server replays:** every computer decision is deterministic for a given deal seed, so the server can replay a game and check it.
+
+## Server (Supabase)
+
+Accounts, Player IDs, XP and stats live in Supabase. The server deals every
+hand against the computer and keeps the cards secret. When the hand ends, the
+phone sends its calls and cards. The server replays them with the same engine
+and checks that every move is legal and that every computer move is the one
+the computer would really make. Only then does it score the hand and award
+XP, so XP can't be made up on the phone.
+
+- `supabase/migrations/`: tables and their access rules:
+  - Players can read profiles and change only their own name.
+  - XP and stats change only through the server.
+- `supabase/functions/`: `start-solo-hand`, `finish-solo-hand`, `delete-account`.
+- `.github/workflows/supabase.yml` deploys both on every push to `main`. It
+  needs three repository secrets: `SUPABASE_ACCESS_TOKEN`,
+  `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.
+- The app reads the project URL and its public key from `app/src/config.ts`
+  (or `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`). Without them
+  it runs with no accounts and keeps progress on the phone.
+
+Check the functions locally with `npm run check:functions`.

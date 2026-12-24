@@ -4,12 +4,12 @@ import { router } from 'expo-router';
 import { levelProgress } from '@easy-bridge/engine';
 import { Body, Button, H1, LinkRow, Panel, ProgressBar, Screen } from '@/components/ui';
 import { PlayingCard } from '@/components/cards/PlayingCard';
-import { useProfile } from '@/state/profile';
+import { useAccount } from '@/state/account';
 import { fonts, useTheme } from '@/theme';
 
 export default function Home() {
   const t = useTheme();
-  const { profile } = useProfile();
+  const { profile } = useAccount();
   const p = levelProgress(profile.xp);
   const first = profile.name.trim().split(/\s+/)[0];
   return (

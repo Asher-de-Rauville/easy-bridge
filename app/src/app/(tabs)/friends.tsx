@@ -1,28 +1,48 @@
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Body, Button, H1, H3, Panel, Screen } from '@/components/ui';
+import { useAccount } from '@/state/account';
+import { buzz } from '@/sound/feedback';
 import { fonts, radius, useTheme } from '@/theme';
 
-/**
- * Friends need an account, which comes in the next stage. This screen already
- * shows what it will hold, so the layout can be checked now.
- */
+/** Friends. Your Player ID works now; adding friends, the leaderboard and invites come in the next stage. */
 export default function Friends() {
   const t = useTheme();
+  const { profile, mode } = useAccount();
   const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const pid = profile.playerId;
+  const copy = async () => {
+    if (!pid) return;
+    await Clipboard.setStringAsync(pid).catch(() => {});
+    buzz('success');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
   return (
     <Screen>
       <H1 style={{ marginTop: 8 }}>Friends</H1>
+      {mode === 'server' && (
+        <Panel style={{ alignItems: 'center' }}>
+          <Body dim>Your Player ID</Body>
+          <Text accessibilityLabel={`Your Player ID is ${pid ? pid.split('').join(' ') : 'loading'}`} selectable
+            style={{ fontFamily: fonts.heading, fontSize: 48, letterSpacing: 6, color: t.gold }}>
+            {pid ? pid.replace(/(\d{3})(\d{3})/, '$1 $2') : '··· ···'}
+          </Text>
+          <Button label={copied ? 'Copied!' : 'Copy'} size="sm" onPress={copy} disabled={!pid} accessibilityLabel="Copy your Player ID" />
+          <Body dim style={{ textAlign: 'center', fontSize: 14 }}>Share it with friends so they can add you.</Body>
+        </Panel>
+      )}
       <Panel>
-        <H3>Coming soon</H3>
+        <H3>Coming next</H3>
         <Body dim>
-          Soon you will create an account and get your own 6-digit Player ID. Share it, add friends, see who is top of your
-          leaderboard, and invite them to a table.
+          Add friends by their Player ID, see who tops your leaderboard, and invite them to a table. This arrives in the next update.
         </Body>
       </Panel>
       <Panel>
         <H3>Join a table</H3>
-        <Body dim>Got a 4-letter table code from a friend? You can join with it once accounts are switched on.</Body>
+        <Body dim>Got a 4-letter table code from a friend? You’ll be able to join with it once online play is switched on.</Body>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <TextInput
             value={code}

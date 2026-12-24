@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import {
-  Call, Difficulty, GameType, SEAT_NAMES, STRAIN_NAMES, STRAIN_SYMBOLS, Seat, Strain, contractLabel, dummyOf, hcp,
+  Call, Difficulty, GameType, HandState, SEAT_NAMES, STRAIN_NAMES, STRAIN_SYMBOLS, Seat, Strain, contractLabel, dummyOf, hcp,
   gameLevel, isDummyVisible, legalCallsNow, legalCardsNow, seatToAct, sideOf, trumpOf,
 } from '@easy-bridge/engine';
 import { Felt, Button, H3 } from '@/components/ui';
@@ -11,8 +11,8 @@ import { HandFan, HiddenHand, SeatTag, SuitColumns, useTableSize } from '@/compo
 import { TrickArea } from '@/components/table/Trick';
 import { AuctionTable, BiddingBox, CallText } from '@/components/table/Bidding';
 import { AllHandsSheet, LastTrickSheet, LevelUpBurst, ResultSheet, ScoreSheet, Sheet } from '@/components/table/Modals';
-import { GameOptions, HUMAN, PARTNER, humanControls, shownSeats } from '@/game/session';
-import { useGame } from '@/game/useGame';
+import { Game, GameOptions, HUMAN, PARTNER, humanControls, shownSeats } from '@/game/session';
+import { GameController, useGame } from '@/game/useGame';
 import { GAME_TYPES } from '@/game/types';
 import { fonts, radius, useTheme } from '@/theme';
 import { tap } from '@/sound/feedback';
@@ -29,10 +29,41 @@ function parseOptions(p: Record<string, string | string[] | undefined>): GameOpt
   };
 }
 
+type Ready = GameController & { game: Game; hand: HandState };
+
 export default function GameScreen() {
   const params = useLocalSearchParams();
   const options = useMemo(() => parseOptions(params), []);
   const g = useGame(options);
+  if (!g.game || !g.hand) return <Dealing error={g.dealError} onRetry={g.retry} />;
+  return <Table g={g as Ready} options={options} />;
+}
+
+/** While the server deals the first hand. */
+function Dealing({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  const t = useTheme();
+  return (
+    <Felt>
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 30 }}>
+        {error ? (
+          <>
+            <Text style={{ fontFamily: fonts.bold, color: '#fff', fontSize: 18, textAlign: 'center' }}>{error}</Text>
+            <Button label="Try again" onPress={onRetry} />
+            <Button label="Back" kind="ghost" onPress={() => router.back()} />
+          </>
+        ) : (
+          <>
+            <ActivityIndicator color={t.gold} size="large" />
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, color: '#fff', fontSize: 24 }}>Shuffling and dealing…</Text>
+          </>
+        )}
+      </SafeAreaView>
+    </Felt>
+  );
+}
+
+function Table({ g, options }: { g: Ready; options: GameOptions }) {
   const t = useTheme();
   const { width, small } = useTableSize();
   const [sheet, setSheet] = useState<null | 'all' | 'last' | 'score' | 'leave' | 'auction'>(null);
@@ -184,7 +215,7 @@ export default function GameScreen() {
 
       {g.finished && (
         <ResultSheet visible={sheet === null && !showBurst} result={g.finished.result} match={g.finished.match} xp={g.finished.xp}
-          levelUp={g.finished.levelUp} practice={g.game.practice}
+          levelUp={g.finished.levelUp} practice={g.finished.practice} note={g.finished.note}
           onNext={() => { setChoice({ strain: null, game: false }); g.next(); }}
           onAllHands={() => setSheet('all')} onScoreSheet={() => setSheet('score')} onLeave={() => router.back()} />
       )}
@@ -206,7 +237,7 @@ export default function GameScreen() {
   );
 }
 
-function statusLine(s: ReturnType<typeof useGame>['hand'], mine: Seat | null, scoring: boolean, autopilot: boolean): string {
+function statusLine(s: HandState, mine: Seat | null, scoring: boolean, autopilot: boolean): string {
   if (scoring) return 'Scoring…';
   if (s.phase === 'done') return s.noPlay ? 'New deal coming…' : 'Hand over';
   if (autopilot) return 'The computer is playing out the hand…';
@@ -245,7 +276,7 @@ function Chip({ label, value, accent }: { label: string; value: React.ReactNode;
 }
 
 /** Contract, declarer, tricks, vulnerability, dealer and the score, at a glance. */
-function InfoBar({ g, typeName, onAuction }: { g: ReturnType<typeof useGame>; typeName: string; onAuction: () => void }) {
+function InfoBar({ g, typeName, onAuction }: { g: Ready; typeName: string; onAuction: () => void }) {
   const s = g.hand;
   const c = s.contract;
   const m = g.finished?.match ?? g.game.match;
@@ -274,7 +305,7 @@ function InfoBar({ g, typeName, onAuction }: { g: ReturnType<typeof useGame>; ty
 
 /** Minibridge: the declarer picks trumps (or no trumps) and part-score or game. */
 function MiniChoice({ s, mine, choice, setChoice, onPlay, hint }: {
-  s: ReturnType<typeof useGame>['hand']; mine: boolean; choice: { strain: Strain | null; game: boolean };
+  s: HandState; mine: boolean; choice: { strain: Strain | null; game: boolean };
   setChoice: (c: { strain: Strain | null; game: boolean }) => void; onPlay: () => void; hint?: string;
 }) {
   const t = useTheme();
