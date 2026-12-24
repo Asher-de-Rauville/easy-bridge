@@ -56,4 +56,4 @@ jobs:
           supabase db push --remote --include-all --yes
       - name: Deploy the functions
         if: steps.secrets.outputs.ready == 'true'
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+        run: supabase functions deploy --use-api --yes
