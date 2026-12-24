@@ -45,10 +45,9 @@ jobs:
       - name: Bundle the engine for the functions
         if: steps.secrets.outputs.ready == 'true'
         run: node scripts/build-functions.mjs
-      - uses: supabase/setup-cli@v1
+      - name: Install the Supabase CLI
         if: steps.secrets.outputs.ready == 'true'
-        with:
-          version: latest
+        run: npm install --global supabase@3.8.0 && supabase --version
       - name: Update the database
         if: steps.secrets.outputs.ready == 'true'
         run: |
