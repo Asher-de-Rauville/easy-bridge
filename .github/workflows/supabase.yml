@@ -53,7 +53,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           supabase link --project-ref "$PROJECT_REF"
-          supabase db push --include-all
+          supabase db push --remote --include-all
       - name: Deploy the functions
         if: steps.secrets.outputs.ready == 'true'
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
