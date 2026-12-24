@@ -195,8 +195,8 @@ export function useAccount(): AccountContext {
 }
 
 /** Display name helpers. */
-export const fullName = (p: Profile) => [p.name, p.surname].filter(Boolean).join(' ');
-export function initialsOf(p: Profile): string {
+export const fullName = (p: { name: string; surname: string }) => [p.name, p.surname].filter(Boolean).join(' ');
+export function initialsOf(p: { name: string; surname: string }): string {
   const words = fullName(p).split(/[\s_-]+/).filter(Boolean);
   if (!words.length) return '?';
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();

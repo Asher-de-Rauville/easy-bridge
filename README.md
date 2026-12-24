@@ -59,7 +59,8 @@ the computer would really make. Only then does it score the hand and award
 XP, so XP can't be made up on the phone.
 
 - `supabase/migrations/`: tables and their access rules:
-  - Players can read profiles and change only their own name.
+  - Players can read their own profile, their friends' and those of players they have a request with, and change only their own name.
+  - Friend requests, answers and removals go through database functions that check the rules.
   - XP and stats change only through the server.
 - `supabase/functions/`: `sign-up` (name, phone number and password; no e-mail or text messages), `start-solo-hand`, `finish-solo-hand`, `delete-account`.
 - `.github/workflows/supabase.yml` deploys both on every push to `main`. It

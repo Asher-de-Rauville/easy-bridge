@@ -8,6 +8,7 @@ import { Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nuni
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SettingsProvider } from '@/state/settings';
 import { AccountProvider, useAccount } from '@/state/account';
+import { FriendsProvider } from '@/state/friends';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -19,8 +20,10 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AccountProvider>
         <SettingsProvider>
-          <StatusBar style="light" />
-          <Routes />
+          <FriendsProvider>
+            <StatusBar style="light" />
+            <Routes />
+          </FriendsProvider>
         </SettingsProvider>
       </AccountProvider>
     </SafeAreaProvider>

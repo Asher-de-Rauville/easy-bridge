@@ -18,3 +18,4 @@ export { computerAction, hint, chooseCard, chooseContract, playOutWithComputers,
 export type { AiOptions, AiDecision, Difficulty } from './ai/index';
 export * from './solo';
 export * from './identity';
+export * from './leaderboard';
