@@ -8,8 +8,27 @@ with the full official rules and scoring.
 | Folder | What it is |
 |---|---|
 | `engine/` | The rules engine, in plain TypeScript: dealing, auction, play, every scoring method, IMPs, XP, and the computer players. The app and the server both use it. |
-| `app/` | The Expo (React Native) app *(stage 2)* |
+| `app/` | The Expo (React Native) app |
 | `functions/` | Firebase Cloud Functions, the game server *(stage 3)* |
+
+## Run the app on your phone (Expo Go)
+
+You need [Node.js](https://nodejs.org) 20 or newer on your computer, and the **Expo Go** app on your phone
+(App Store or Google Play). Phone and computer must be on the same Wi-Fi.
+
+```bash
+git clone https://github.com/Asher-de-Rauville/easy-bridge.git
+cd easy-bridge
+npm install
+npm start
+```
+
+A QR code appears. On iPhone, scan it with the Camera app; on Android, scan it from inside Expo Go.
+If your Wi-Fi blocks devices from seeing each other, run `npm start -- --tunnel` instead.
+
+What works so far (stage 2): playing against the computer in every type of bridge, with hints, undo, last trick,
+play-out, score sheets, all four hands after the deal, XP and levels, sound, vibration, settings, How to play and The cards.
+Progress and settings are kept on the phone for now; accounts, friends and online play come in the next stages.
 
 ## Engine
 
