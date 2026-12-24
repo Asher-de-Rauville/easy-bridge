@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, User } from 'npm:@supabase/supabase-js@2';
 
 export const cors = {
   'Access-Control-Allow-Origin': '*',
