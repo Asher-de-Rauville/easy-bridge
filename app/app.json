@@ -21,7 +21,11 @@
       "package": "com.easybridge.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Easy Bridge",
+      "shortName": "Easy Bridge",
+      "themeColor": "#0d5536",
+      "backgroundColor": "#0d5536"
     },
     "plugins": [
       "expo-router",
@@ -39,7 +43,8 @@
     "scheme": "easybridge",
     "backgroundColor": "#0d5536",
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/easy-bridge"
     }
   }
 }
