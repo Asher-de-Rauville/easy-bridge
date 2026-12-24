@@ -1,16 +1,11 @@
 /**
- * Where the Easy Bridge server lives.
- *
- * The project URL and the public ("anon" or "publishable") key are safe to put in the app:
- * every player's phone needs them, and the database rules decide what each player may do.
- * Never put the service_role / secret key here.
- *
- * While these are empty the app runs without accounts: progress is kept on the phone only.
+ * The Supabase project the app talks to. Both values are public by design:
+ * the publishable key only allows what the database's access rules allow.
+ * (Never put the secret key here.) EXPO_PUBLIC_* variables override them.
  */
-export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
-
+export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://vuekpcqajiurpuocvzuj.supabase.co';
+export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_nI10Hk0mYF5pf5S6zQatsw_W8kjq6fA';
 export const serverConfigured = SUPABASE_URL.startsWith('https://') && SUPABASE_KEY.length > 20;
 
-/** The web version of the app. Links in e-mails (confirm address, reset password) open here. */
+/** Where links in e-mails (confirm address, reset password) open. */
 export const WEB_URL = 'https://asher-de-rauville.github.io/easy-bridge';
