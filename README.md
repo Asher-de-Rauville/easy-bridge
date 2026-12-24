@@ -61,7 +61,7 @@ XP, so XP can't be made up on the phone.
 - `supabase/migrations/`: tables and their access rules:
   - Players can read profiles and change only their own name.
   - XP and stats change only through the server.
-- `supabase/functions/`: `start-solo-hand`, `finish-solo-hand`, `delete-account`.
+- `supabase/functions/`: `sign-up` (name, phone number and password; no e-mail or text messages), `start-solo-hand`, `finish-solo-hand`, `delete-account`.
 - `.github/workflows/supabase.yml` deploys both on every push to `main`. It
   needs three repository secrets: `SUPABASE_ACCESS_TOKEN`,
   `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.

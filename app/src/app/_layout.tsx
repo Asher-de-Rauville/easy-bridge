@@ -47,7 +47,6 @@ function Routes() {
       </Stack.Protected>
       <Stack.Screen name="how-to-play" />
       <Stack.Screen name="cards" />
-      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }

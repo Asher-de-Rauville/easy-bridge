@@ -49,28 +49,67 @@ export function Message({ text, kind = 'error' }: { text: string | null | undefi
   );
 }
 
-// ---- Checks, shared by sign-up and the account screens -------------------------------------------
+// ---- Phone numbers -------------------------------------------------------------------------------
 
-const NAME = /^[\p{L}][\p{L}\p{M}' .-]*$/u;
+/** Calling codes for the regions people are most likely to play from. */
+const CALLING_CODES: Record<string, string> = {
+  ZA: '27', NA: '264', BW: '267', ZW: '263', ZM: '260', MZ: '258', KE: '254', NG: '234', GH: '233', EG: '20',
+  GB: '44', IE: '353', US: '1', CA: '1', AU: '61', NZ: '64', IN: '91', PK: '92', SG: '65', HK: '852',
+  NL: '31', BE: '32', FR: '33', ES: '34', PT: '351', IT: '39', DE: '49', AT: '43', CH: '41', SE: '46',
+  NO: '47', DK: '45', FI: '358', PL: '48', CZ: '420', GR: '30', TR: '90', IL: '972', AE: '971', BR: '55',
+  AR: '54', MX: '52', JP: '81', CN: '86', KR: '82',
+};
 
-export function checkName(v: string, what: 'name' | 'surname'): string | null {
-  const s = v.trim();
-  if (!s) return what === 'name' ? 'Please enter your name.' : 'Please enter your surname.';
-  if (s.length > 40) return 'That is too long (40 letters at most).';
-  if (!NAME.test(s)) return 'Please use letters only (spaces, hyphens and apostrophes are fine).';
-  return null;
+/** The calling code for this device's region, e.g. "+27", or "+" when unknown. */
+export function deviceCallingCode(): string {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? '';
+    const region = locale.split(/[-_]/).find((part, i) => i > 0 && /^[A-Z]{2}$/.test(part));
+    return region && CALLING_CODES[region] ? '+' + CALLING_CODES[region] : '+';
+  } catch {
+    return '+';
+  }
 }
 
-export function checkEmail(v: string): string | null {
-  const s = v.trim();
-  if (!s) return 'Please enter your e-mail.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) return 'That doesn’t look like an e-mail address.';
-  return null;
-}
+/** Country code and phone number side by side. */
+export const PhoneField = forwardRef<InputRef, {
+  code: string; onCode: (v: string) => void; number: string; onNumber: (v: string) => void;
+  error?: string | null; onSubmitEditing?: () => void; returnKeyType?: TextInputProps['returnKeyType'];
+}>(function PhoneField({ code, onCode, number, onNumber, error, onSubmitEditing, returnKeyType }, ref) {
+  const box = { minHeight: 52, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 2,
+    borderColor: error ? '#ff8a80' : 'transparent', color: '#fff', fontFamily: fonts.body, fontSize: 17, paddingHorizontal: 14 } as const;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#fff' }}>Phone number</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          value={code}
+          onChangeText={(v) => onCode('+' + v.replace(/\D/g, '').slice(0, 4))}
+          keyboardType="phone-pad"
+          accessibilityLabel="Country code"
+          style={[box, { width: 84, textAlign: 'center' }]}
+        />
+        <TextInput
+          ref={ref}
+          value={number}
+          onChangeText={onNumber}
+          placeholder="82 123 4567"
+          placeholderTextColor="rgba(255,255,255,0.38)"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          accessibilityLabel="Phone number"
+          accessibilityHint={error ?? undefined}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
+          style={[box, { flex: 1 }]}
+        />
+      </View>
+      {error ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.body, color: '#ffb4ab', fontSize: 14 }}>{error}</Text> : null}
+    </View>
+  );
+});
 
-export function checkPassword(v: string): string | null {
-  if (v.length < 8) return 'Use at least 8 characters.';
-  if (!/[A-Za-z]/.test(v) || !/[0-9]/.test(v)) return 'Use at least one letter and one number.';
-  if (v.length > 72) return 'That is too long (72 characters at most).';
-  return null;
-}
+// ---- Checks, shared with the server (see engine/src/identity.ts) ----------------------------------
+
+export { checkPhone, checkPlayerName as checkName, checkPlayerPassword as checkPassword, normalizePhone } from '@easy-bridge/engine';

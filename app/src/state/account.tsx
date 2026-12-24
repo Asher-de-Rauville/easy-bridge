@@ -1,9 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
-import { levelForXp } from '@easy-bridge/engine';
-import { supabase, linkBase } from '@/lib/supabase';
-import { callFunction } from '@/lib/api';
+import { levelForXp, phoneToEmail, tidyName } from '@easy-bridge/engine';
+import { supabase } from '@/lib/supabase';
+import { ApiError, callFunction } from '@/lib/api';
 import { serverConfigured } from '@/config';
 
 /** What the app shows about the player. With an account it comes from the server. */
@@ -42,21 +42,19 @@ interface AccountContext {
   mode: 'server' | 'local';
   session: Session | null;
   signedIn: boolean;
-  email: string | null;
+  /** Your phone number in international form, with an account. Only you can see it. */
+  phone: string | null;
   profile: Profile;
   /** Local mode only: add a finished hand to the stats. */
   record: (xp: number, won: boolean) => { levelUp: boolean; level: number };
   /** Server mode: the profile the server sent back after scoring a hand. */
   setServerProfile: (row: ProfileRow) => void;
   refreshProfile: () => Promise<void>;
-  signUp: (f: { name: string; surname: string; email: string; password: string }) => Promise<AuthResult>;
-  signIn: (email: string, password: string) => Promise<AuthResult>;
-  resendConfirmation: (email: string) => Promise<AuthResult>;
-  sendPasswordReset: (email: string) => Promise<AuthResult>;
-  setNewPassword: (password: string) => Promise<AuthResult>;
+  /** Make an account, then log in. `phone` is in international form ("+27821234567"). */
+  signUp: (name: string, phone: string, password: string) => Promise<AuthResult>;
+  signIn: (phone: string, password: string) => Promise<AuthResult>;
   changePassword: (current: string, next: string) => Promise<AuthResult>;
   updateName: (name: string, surname: string) => Promise<AuthResult>;
-  updateEmail: (email: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<AuthResult>;
   /** Local mode only. */
@@ -68,9 +66,7 @@ const Ctx = createContext<AccountContext | null>(null);
 /** Turn Supabase's messages into plain words. */
 function friendly(message: string | undefined, fallback: string): string {
   const m = (message ?? '').toLowerCase();
-  if (m.includes('invalid login credentials')) return 'That e-mail and password don’t match. Check them and try again.';
-  if (m.includes('email not confirmed')) return 'Please confirm your e-mail first: tap the link we sent you.';
-  if (m.includes('already registered') || m.includes('already been registered')) return 'There is already an account with that e-mail. Log in instead.';
+  if (m.includes('invalid login credentials')) return 'That phone number and password don’t match. Check them and try again.';
   if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Too many tries. Please wait a few minutes and try again.';
   if (m.includes('password') && m.includes('weak')) return 'That password is too easy to guess. Try a longer one.';
   if (m.includes('should be different')) return 'The new password must be different from the old one.';
@@ -130,7 +126,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       mode,
       session,
       signedIn: mode === 'local' || !!session,
-      email: session?.user.email ?? null,
+      phone: typeof session?.user.user_metadata?.phone === 'string' ? session.user.user_metadata.phone : null,
       profile,
       record: (xp, won) => {
         const prev = ref.current;
@@ -140,41 +136,18 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       },
       setServerProfile: (row) => setProfile(fromRow(row)),
       refreshProfile: () => loadProfile(session),
-      signUp: async ({ name, surname, email, password }) => {
-        const { data, error } = await need().auth.signUp({
-          email, password,
-          options: { data: { name, surname }, emailRedirectTo: linkBase() + '/' },
-        });
-        if (error) return { ok: false, message: friendly(error.message, 'Could not create the account.') };
-        // With e-mail confirmation on, an address that is already registered comes back with no identities.
-        if (data.user && data.user.identities && data.user.identities.length === 0) {
-          return { ok: false, message: 'There is already an account with that e-mail. Log in instead.', code: 'exists' };
+      signUp: async (name, phone, password) => {
+        try {
+          await callFunction('sign-up', { name: tidyName(name), phone, password });
+        } catch (e) {
+          return { ok: false, message: (e as Error).message, code: e instanceof ApiError ? e.code : undefined };
         }
-        return { ok: true };
+        const { error } = await need().auth.signInWithPassword({ email: phoneToEmail(phone), password });
+        return error ? { ok: false, message: friendly(error.message, 'Your account was made, but logging in failed. Try logging in.') } : { ok: true };
       },
-      signIn: async (email, password) => {
-        const { error } = await need().auth.signInWithPassword({ email, password });
-        if (error) {
-          const unconfirmed = (error.message ?? '').toLowerCase().includes('not confirmed');
-          return { ok: false, message: friendly(error.message, 'Could not log in.'), code: unconfirmed ? 'unconfirmed' : undefined };
-        }
-        return { ok: true };
-      },
-      resendConfirmation: async (email) => {
-        const { error } = await need().auth.resend({ type: 'signup', email, options: { emailRedirectTo: linkBase() + '/' } });
-        return error ? { ok: false, message: friendly(error.message, 'Could not send the e-mail.') } : { ok: true, message: 'We sent the link again.' };
-      },
-      sendPasswordReset: async (email) => {
-        const { error } = await need().auth.resetPasswordForEmail(email, { redirectTo: linkBase() + '/reset-password' });
-        // Always the same answer, so nobody can find out which e-mails have accounts.
-        if (error && !(error.message ?? '').toLowerCase().includes('not found')) {
-          return { ok: false, message: friendly(error.message, 'Could not send the e-mail.') };
-        }
-        return { ok: true, message: 'If there is an account with that e-mail, a link to choose a new password is on its way.' };
-      },
-      setNewPassword: async (password) => {
-        const { error } = await need().auth.updateUser({ password });
-        return error ? { ok: false, message: friendly(error.message, 'Could not change the password.') } : { ok: true, message: 'Your new password is saved.' };
+      signIn: async (phone, password) => {
+        const { error } = await need().auth.signInWithPassword({ email: phoneToEmail(phone), password });
+        return error ? { ok: false, message: friendly(error.message, 'Could not log in.') } : { ok: true };
       },
       changePassword: async (current, next) => {
         const s = need();
@@ -193,12 +166,6 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         if (error) return { ok: false, message: friendly(error.message, 'Could not save your name.') };
         setProfile({ ...ref.current, name, surname });
         return { ok: true, message: 'Saved.' };
-      },
-      updateEmail: async (email) => {
-        const { error } = await need().auth.updateUser({ email }, { emailRedirectTo: linkBase() + '/' });
-        return error
-          ? { ok: false, message: friendly(error.message, 'Could not change your e-mail.') }
-          : { ok: true, message: `We sent a link to ${email}. Your e-mail changes once you tap it.` };
       },
       signOut: async () => {
         if (sb) await sb.auth.signOut().catch(() => {});
@@ -229,4 +196,8 @@ export function useAccount(): AccountContext {
 
 /** Display name helpers. */
 export const fullName = (p: Profile) => [p.name, p.surname].filter(Boolean).join(' ');
-export const initialsOf = (p: Profile) => ((p.name[0] ?? '') + (p.surname[0] ?? '')).toUpperCase() || '?';
+export function initialsOf(p: Profile): string {
+  const words = fullName(p).split(/[\s_-]+/).filter(Boolean);
+  if (!words.length) return '?';
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+}

@@ -3,7 +3,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { levelProgress } from '@easy-bridge/engine';
 import { Body, Button, H1, H3, Panel, ProgressBar, Screen, Segmented } from '@/components/ui';
-import { Field, Message, checkEmail, checkName, checkPassword } from '@/components/ui/Form';
+import { Field, Message, checkName, checkPassword } from '@/components/ui/Form';
 import { Sheet } from '@/components/table/Modals';
 import { PlayingCard } from '@/components/cards/PlayingCard';
 import { CardBack, GameSpeed, useSettings } from '@/state/settings';
@@ -48,7 +48,7 @@ function Detail({ label, value, action }: { label: string; value: string; action
   );
 }
 
-type Edit = null | 'name' | 'email' | 'password' | 'delete' | 'logout';
+type Edit = null | 'name' | 'password' | 'delete' | 'logout';
 
 export default function You() {
   const t = useTheme();
@@ -95,9 +95,8 @@ export default function You() {
 
       <Panel>
         <H3>Your details</H3>
-        <Detail label="Name" value={profile.name} />
-        <Detail label="Surname" value={profile.surname} />
-        {server && <Detail label="E-mail" value={account.email ?? ''} />}
+        <Detail label="Name" value={fullName(profile)} />
+        {server && <Detail label="Phone number (only you can see it)" value={account.phone ?? ''} />}
         {server && (
           <Detail label="Player ID" value={profile.playerId ? profile.playerId.replace(/(\d{3})(\d{3})/, '$1 $2') : '…'}
             action={<Button label={copied ? 'Copied!' : 'Copy'} size="sm" kind="ghost" onPress={copyId} accessibilityLabel="Copy your Player ID" />} />
@@ -144,7 +143,6 @@ export default function You() {
         <H3>Account</H3>
         {server ? (
           <>
-            <Button label="Change e-mail" kind="ghost" onPress={() => setEdit('email')} />
             <Button label="Change password" kind="ghost" onPress={() => setEdit('password')} />
             <Button label="Log out" kind="ghost" onPress={() => setEdit('logout')} />
             <Button label="Delete account" kind="danger" onPress={() => setEdit('delete')} />
@@ -155,7 +153,6 @@ export default function You() {
       </Panel>
 
       {edit === 'name' && <EditName onClose={() => setEdit(null)} />}
-      {edit === 'email' && <EditEmail onClose={() => setEdit(null)} />}
       {edit === 'password' && <ChangePassword onClose={() => setEdit(null)} />}
       {edit === 'logout' && (
         <Sheet visible onClose={() => setEdit(null)} title="Log out?">
@@ -177,64 +174,25 @@ export default function You() {
 
 function EditName({ onClose }: { onClose: () => void }) {
   const { profile, updateName } = useAccount();
-  const [name, setName] = useState(profile.name);
-  const [surname, setSurname] = useState(profile.surname);
-  const [errors, setErrors] = useState<{ name?: string | null; surname?: string | null }>({});
+  const [name, setName] = useState(fullName(profile));
+  const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
-    const e = { name: checkName(name, 'name'), surname: checkName(surname, 'surname') };
-    setErrors(e);
-    if (e.name || e.surname) return;
+    const e = checkName(name);
+    setError(e);
+    if (e) return;
     setBusy(true);
-    const r = await updateName(name.trim(), surname.trim());
+    const r = await updateName(name.trim().replace(/\s+/g, ' '), '');
     setBusy(false);
     if (r.ok) onClose(); else setProblem(r.message);
   };
   return (
     <Sheet visible onClose={onClose} title="Your name">
-      <Field label="Name" value={name} onChangeText={setName} error={errors.name} autoCapitalize="words" autoComplete="given-name" />
-      <Field label="Surname" value={surname} onChangeText={setSurname} error={errors.surname} autoCapitalize="words" autoComplete="family-name" />
+      <Field label="Name" value={name} onChangeText={(v) => { setName(v); setError(null); }} error={error} autoCapitalize="words" autoComplete="name" />
       <Message text={problem} />
       <Button label={busy ? 'Saving…' : 'Save'} disabled={busy} onPress={save} />
       <Button label="Cancel" kind="ghost" onPress={onClose} />
-    </Sheet>
-  );
-}
-
-function EditEmail({ onClose }: { onClose: () => void }) {
-  const { email: current, updateEmail } = useAccount();
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    const v = email.trim().toLowerCase();
-    const e = checkEmail(v) ?? (v === current ? 'That is already your e-mail.' : null);
-    setError(e);
-    if (e) return;
-    setBusy(true);
-    const r = await updateEmail(v);
-    setBusy(false);
-    setResult({ ok: r.ok, text: r.message ?? '' });
-  };
-  return (
-    <Sheet visible onClose={onClose} title="Change e-mail">
-      <Body dim>Now: {current}</Body>
-      {result?.ok ? (
-        <>
-          <Message text={result.text} kind="ok" />
-          <Button label="Done" onPress={onClose} />
-        </>
-      ) : (
-        <>
-          <Field label="New e-mail" value={email} onChangeText={(v) => { setEmail(v); setError(null); }} error={error}
-            keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
-          <Message text={result?.text} />
-          <Button label={busy ? 'Sending…' : 'Send confirmation link'} disabled={busy} onPress={save} />
-          <Button label="Cancel" kind="ghost" onPress={onClose} />
-        </>
-      )}
     </Sheet>
   );
 }
@@ -280,7 +238,7 @@ function ChangePassword({ onClose }: { onClose: () => void }) {
 
 function DeleteAccount({ onClose }: { onClose: () => void }) {
   const t = useTheme();
-  const { deleteAccount, email } = useAccount();
+  const { deleteAccount } = useAccount();
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -294,7 +252,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   };
   return (
     <Sheet visible onClose={onClose} title="Delete your account?">
-      <Body>This deletes the account for {email}: your profile, Player ID, XP, stats, settings and games. It cannot be undone.</Body>
+      <Body>This deletes your account: your profile, Player ID, XP, stats, settings and games. It cannot be undone.</Body>
       <Field label='Type DELETE to confirm' value={typed} onChangeText={setTyped} autoCapitalize="characters" />
       <Message text={problem} />
       <Button label={busy ? 'Deleting…' : 'Delete my account forever'} kind="danger" disabled={!ok || busy} onPress={go} />
