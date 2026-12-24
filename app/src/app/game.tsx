@@ -3,12 +3,13 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import {
-  Call, Difficulty, GameType, HandState, SEAT_NAMES, STRAIN_NAMES, STRAIN_SYMBOLS, Seat, Strain, contractLabel, dummyOf, hcp,
+  Call, Difficulty, GameType, HandState, suitOf, SEAT_NAMES, STRAIN_NAMES, STRAIN_SYMBOLS, Seat, Strain, contractLabel, dummyOf, hcp,
   gameLevel, isDummyVisible, legalCallsNow, legalCardsNow, seatToAct, sideOf, trumpOf,
 } from '@easy-bridge/engine';
 import { Felt, Button, H3 } from '@/components/ui';
 import { HandFan, HiddenHand, SeatTag, SuitColumns, useTableSize } from '@/components/table/Hands';
-import { TrickArea } from '@/components/table/Trick';
+import { TRICK_HEIGHT, TRICK_WIDTH, TrickArea } from '@/components/table/Trick';
+import { CARD_RATIO } from '@/components/cards/PlayingCard';
 import { AuctionTable, BiddingBox, CallText } from '@/components/table/Bidding';
 import { AllHandsSheet, LastTrickSheet, LevelUpBurst, ResultSheet, ScoreSheet, Sheet } from '@/components/table/Modals';
 import { Game, GameOptions, HUMAN, PARTNER, humanControls, shownSeats } from '@/game/session';
@@ -65,7 +66,7 @@ function Dealing({ error, onRetry }: { error: string | null; onRetry: () => void
 
 function Table({ g, options }: { g: Ready; options: GameOptions }) {
   const t = useTheme();
-  const { width, small } = useTableSize();
+  const { width, height: winHeight, small } = useTableSize();
   const [sheet, setSheet] = useState<null | 'all' | 'last' | 'score' | 'leave' | 'auction'>(null);
   const [burstSeen, setBurstSeen] = useState<number | null>(null);
   const [choice, setChoice] = useState<{ strain: Strain | null; game: boolean }>({ strain: null, game: false });
@@ -84,9 +85,20 @@ function Table({ g, options }: { g: Ready; options: GameOptions }) {
 
   // Sizes
   const pad = 12;
-  const trickW = Math.min(64, Math.max(40, width * 0.14));
-  const sideCardW = Math.min(36, Math.max(24, (width * 0.36) / 4.4));
-  const northW = Math.min(58, Math.max(34, (width - 2 * pad) / 4.8)) * (small ? 0.85 : 1);
+  // The middle row holds West, the trick and East. A face-up side hand (dummy, or open hands)
+  // needs a column per suit; a hidden one needs only its name tag. Share the width out so the
+  // cards in the middle are as big as the space allows.
+  const SIDE_RATIO = 0.74; // side dummy card width, relative to the trick cards
+  const HIDDEN_SIDE = 76; // width of a hidden hand's name tag
+  const colsOf = (seat: Seat) => (shown.has(seat) ? Math.max(1, new Set(s.hands[seat].map(suitOf)).size) : 0);
+  const sideCols = colsOf(1) + colsOf(3);
+  const hiddenSides = (shown.has(1) ? 0 : 1) + (shown.has(3) ? 0 : 1);
+  const rowWidth = width - 2 * pad - 16 - hiddenSides * HIDDEN_SIDE;
+  const byWidth = rowWidth / (TRICK_WIDTH + sideCols * 1.1 * SIDE_RATIO);
+  const byHeight = (winHeight - (small ? 470 : 520)) / (TRICK_HEIGHT * CARD_RATIO);
+  const trickW = Math.max(40, Math.min(small ? 70 : 86, byWidth, byHeight));
+  const sideCardW = Math.max(28, Math.min(58, trickW * SIDE_RATIO));
+  const northW = Math.min(64, Math.max(36, (width - 2 * pad) / 4.6)) * (small ? 0.88 : 1);
 
   const whoLabel = (seat: Seat) => {
     const pts = `${hcp(s.original[seat])} pts`;
@@ -260,7 +272,7 @@ function Tool({ label, onPress, disabled, a11y }: { label: string; onPress: () =
       onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ flex: 1, minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
         backgroundColor: pressed ? t.panelStrong : t.panel, opacity: disabled ? 0.4 : 1 })}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.bold, fontSize: 14, color: '#fff' }}>{label}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 16, color: '#fff', textAlign: 'center', paddingHorizontal: 2 }}>{label}</Text>
     </Pressable>
   );
 }

@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { Pressable, View, StyleProp, ViewStyle } from 'react-native';
 import Svg, { Defs, Pattern, Path, Rect, Circle, G } from 'react-native-svg';
 import { CardId, cardName, isRed, rankOf, suitOf } from '@easy-bridge/engine';
-import { CardFace, Pip } from './art';
+import { CardFace, CompactFace, Pip } from './art';
 import { CardBack as BackColour } from '@/state/settings';
 import { useTheme } from '@/theme';
 
@@ -49,12 +49,21 @@ export interface PlayingCardProps {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
+  /**
+   * How to draw the face. 'auto' (the default) uses the big, simple 'row' face on small cards.
+   * Hands fanned sideways pass 'stack' or 'full'.
+   */
+  face?: 'auto' | 'full' | 'row' | 'stack';
 }
+
+/** Below this width the full pip layout gets hard to read. */
+export const COMPACT_BELOW = 72;
 
 /** A playing card (face or back), optionally tappable. */
 export const PlayingCard = memo(function PlayingCard({
-  card, width, faceDown, back = 'red', dimmed, highlighted, onPress, disabled, style, accessibilityHint,
+  card, width, faceDown, back = 'red', dimmed, highlighted, onPress, disabled, style, accessibilityHint, face = 'auto',
 }: PlayingCardProps) {
+  const layout = face === 'auto' ? (width < COMPACT_BELOW ? 'row' : 'full') : face;
   const t = useTheme();
   const height = width * CARD_RATIO;
   const showFace = !faceDown && card !== undefined;
@@ -73,7 +82,9 @@ export const PlayingCard = memo(function PlayingCard({
     >
       {showFace ? (
         <Svg viewBox="0 0 100 142" width="100%" height="100%">
-          <CardFace suit={suit} rank={rankOf(card!)} ink={ink} />
+          {layout === 'full'
+            ? <CardFace suit={suit} rank={rankOf(card!)} ink={ink} />
+            : <CompactFace suit={suit} rank={rankOf(card!)} ink={ink} layout={layout} />}
         </Svg>
       ) : (
         <CardBackArt colour={back} id={back} />

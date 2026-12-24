@@ -178,3 +178,40 @@ export function CardFace({ suit, rank, ink }: { suit: Suit; rank: Rank; ink: str
     </G>
   );
 }
+
+/**
+ * A face for small cards (the dummy, the cards in the middle of the table, small phones),
+ * where a full pip layout would make the rank and suit too small to read.
+ * - 'row': big rank and suit side by side along the top, readable when cards overlap downwards.
+ * - 'stack': big rank above a big suit down the left, readable when cards overlap sideways.
+ * One large suit sign fills the middle; picture cards get a gold frame.
+ */
+export function CompactFace({ suit, rank, ink, layout }: { suit: Suit; rank: Rank; ink: string; layout: 'row' | 'stack' }) {
+  const label = rankLabel(rank);
+  const ten = label === '10';
+  const court = rank >= 11 && rank <= 13;
+  const index = layout === 'row' ? (
+    <G>
+      <SvgText x={ten ? 3 : 7} y={38} fontFamily={INDEX_FONT} fontWeight="800" fontSize={ten ? 38 : 44} letterSpacing={ten ? -4 : 0} fill={ink}>
+        {label}
+      </SvgText>
+      <Pip suit={suit} x={74} y={22} size={34} fill={ink} />
+    </G>
+  ) : (
+    <G>
+      <SvgText x={21} y={38} textAnchor="middle" fontFamily={INDEX_FONT} fontWeight="800" fontSize={ten ? 30 : 40} letterSpacing={ten ? -3 : 0} fill={ink}>
+        {label}
+      </SvgText>
+      <Pip suit={suit} x={21} y={60} size={30} fill={ink} />
+    </G>
+  );
+  const cx = layout === 'row' ? 50 : 60;
+  const cy = layout === 'row' ? 94 : 100;
+  return (
+    <G>
+      {court && <Rect x={cx - 30} y={cy - 36} width={60} height={72} rx={6} fill="#fff7e6" stroke={GOLD} strokeWidth={3} />}
+      <Pip suit={suit} x={cx} y={cy} size={court ? 40 : rank === 14 ? 66 : 56} fill={ink} />
+      {index}
+    </G>
+  );
+}

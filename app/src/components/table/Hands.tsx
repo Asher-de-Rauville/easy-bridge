@@ -49,6 +49,7 @@ export function HandFan({ cards, trump, legal, active, onPlay, avail, hint, labe
             <PlayingCard
               card={c}
               width={width}
+              face={width < 64 ? 'stack' : 'full'}
               dimmed={active && !ok}
               highlighted={hint === c}
               disabled={!active || !ok || !onPlay}
