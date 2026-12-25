@@ -8,7 +8,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.easybridge.app"
+      "bundleIdentifier": "com.easybridge.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +22,11 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.easybridge.app"
+      "package": "com.easybridge.app",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -38,13 +46,28 @@
           "imageWidth": 160
         }
       ],
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0d5536",
+          "sounds": []
+        }
+      ]
     ],
     "scheme": "easybridge",
     "backgroundColor": "#0d5536",
     "experiments": {
       "typedRoutes": false,
       "baseUrl": "/easy-bridge"
-    }
+    },
+    "description": "Contract bridge made easy: play against friendly computer players or with friends online."
   }
 }

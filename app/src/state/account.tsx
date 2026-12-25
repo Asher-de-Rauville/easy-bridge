@@ -1,3 +1,4 @@
+import { forgetPush } from '@/lib/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
@@ -172,6 +173,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         return { ok: true, message: 'Saved.' };
       },
       signOut: async () => {
+        await forgetPush().catch(() => {});
         if (sb) await sb.auth.signOut().catch(() => {});
         setProfile(EMPTY);
       },

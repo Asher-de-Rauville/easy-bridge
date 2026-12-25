@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { levelProgress } from '@easy-bridge/engine';
-import { Body, Button, H1, H3, Panel, ProgressBar, Screen, Segmented } from '@/components/ui';
+import { Body, Button, H1, H3, LinkRow, Panel, ProgressBar, Screen, Segmented } from '@/components/ui';
+import { Linking } from 'react-native';
+import Constants from 'expo-constants';
+import { WEB_URL } from '@/config';
 import { Field, Message, checkName, checkPassword } from '@/components/ui/Form';
 import { Sheet } from '@/components/table/Modals';
 import { PlayingCard } from '@/components/cards/PlayingCard';
@@ -151,6 +154,12 @@ export default function You() {
           <Button label="Reset stats" kind="ghost" onPress={() => setEdit('delete')} />
         )}
       </Panel>
+
+      <View style={{ gap: 10 }}>
+        <LinkRow label="Help and support" onPress={() => Linking.openURL(WEB_URL + '/support.html')} />
+        <LinkRow label="Privacy policy" onPress={() => Linking.openURL(WEB_URL + '/privacy.html')} />
+        <Body dim style={{ textAlign: 'center', fontSize: 13 }}>Easy Bridge {Constants.expoConfig?.version ?? ''}</Body>
+      </View>
 
       {edit === 'name' && <EditName onClose={() => setEdit(null)} />}
       {edit === 'password' && <ChangePassword onClose={() => setEdit(null)} />}

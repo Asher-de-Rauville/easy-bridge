@@ -21,7 +21,7 @@ export function InvitePopup() {
     if (invite && shown.current !== invite.tableId + invite.at) {
       shown.current = invite.tableId + invite.at;
       setError(null);
-      playSound('turn');
+      playSound('invite');
       buzz('success');
     }
   }, [invite?.tableId, invite?.at]);

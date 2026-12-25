@@ -34,6 +34,15 @@ What works so far:
 - Friends: add by Player ID, requests to accept or decline, and a leaderboard.
 - Online play: open a table, invite friends or give them its 4-letter code, and play with the computer in any empty seat. If someone loses their connection, the computer plays for them after 15 seconds until they come back.
 
+## Phone apps and the stores
+
+The apps are built on Expo's servers (EAS Build), started from GitHub, so nothing has to be installed on a computer.
+
+- `app/eas.json`: build profiles. `preview` makes a test app you install straight onto a phone (an APK for Android); `production` makes builds for the App Store and Google Play.
+- `.github/workflows/app.yml`: run it by hand from GitHub › Actions › "Phone apps" › Run workflow, choosing the phones, the profile and whether to send the build to the stores. It needs the `EXPO_TOKEN` repository secret (expo.dev › Account settings › Access tokens). For iPhone builds it can also use an App Store Connect API key: `ASC_API_KEY` (the contents of the .p8 file), `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID`.
+- Push notifications: the app saves its push address after asking permission; the database sends a notification through Expo when a friend invites you to a table, asks to be friends or accepts your request (`supabase/migrations/20261227000000_push.sql`). They only work in the store or preview apps, not on the web or in Expo Go.
+- Store text, privacy answers and screenshots: `docs/store/`. The privacy policy and support pages are `app/public/privacy.html` and `app/public/support.html`, published with the web version.
+
 ## Engine
 
 ```bash

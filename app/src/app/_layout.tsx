@@ -6,9 +6,10 @@ import { useFonts } from 'expo-font';
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
 import { Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SettingsProvider } from '@/state/settings';
+import { SettingsProvider, useSettings } from '@/state/settings';
 import { AccountProvider, useAccount } from '@/state/account';
-import { TablesProvider } from '@/state/tables';
+import { TablesProvider, useTables } from '@/state/tables';
+import { usePush } from '@/lib/push';
 import { InvitePopup } from '@/components/InvitePopup';
 import { FriendsProvider } from '@/state/friends';
 import { useTheme } from '@/theme';
@@ -38,6 +39,9 @@ export default function RootLayout() {
 function Routes() {
   const t = useTheme();
   const { ready, signedIn } = useAccount();
+  const { settings } = useSettings();
+  const tables = useTables();
+  usePush(signedIn, settings.notifications, () => { tables.refresh(); });
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

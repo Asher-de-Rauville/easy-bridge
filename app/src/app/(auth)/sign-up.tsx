@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { WEB_URL } from '@/config';
 import { router } from 'expo-router';
 import { Body, Button, Screen } from '@/components/ui';
 import { BackHeader } from '@/components/ui/Guide';
@@ -49,6 +50,10 @@ export default function SignUp() {
       <Message text={problem} />
       <Button label={busy ? 'Creating…' : 'Create account'} size="lg" disabled={busy} onPress={submit} />
       <Button label="I already have an account" kind="ghost" onPress={() => router.replace('/log-in')} />
+      <Body dim style={{ textAlign: 'center', fontSize: 13 }}>
+        Your phone number is only for logging in: nobody else sees it.{' '}
+        <Text accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(WEB_URL + '/privacy.html')}>Privacy policy</Text>
+      </Body>
     </Screen>
   );
 }

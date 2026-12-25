@@ -187,8 +187,9 @@ function LeaderRow({ rank, name, xp, played, won, winRate, me, onPress, onInvite
           {name}
         </Text>
         <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 13, color: t.textDim }}>
-          {me ? <Text style={{ fontFamily: fonts.bold, color: t.gold }}>You · </Text> : null}Level {level} · won {won} of {played}
+          {me ? <Text style={{ fontFamily: fonts.bold, color: t.gold }}>You · </Text> : null}Level {level}
         </Text>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 13, color: t.textDim }}>won {won} of {played}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: t.gold }}>{winRate}%</Text>
