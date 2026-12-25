@@ -89,9 +89,9 @@ function XpPanel({ xp, levelUp }: { xp: XpAward; levelUp: number | null }) {
   );
 }
 
-export function ResultSheet({ visible, result, match, xp, levelUp, practice, note, onNext, onAllHands, onScoreSheet, onLeave }: {
+export function ResultSheet({ visible, result, match, xp, levelUp, practice, note, onNext, onAllHands, onScoreSheet, onLeave, nextLabel }: {
   visible: boolean; result: HandResult; match: MatchState; xp: XpAward | null; levelUp: number | null; practice: boolean; note?: string;
-  onNext: () => void; onAllHands: () => void; onScoreSheet: () => void; onLeave: () => void;
+  onNext: () => void; onAllHands: () => void; onScoreSheet: () => void; onLeave: () => void; nextLabel?: string;
 }) {
   const t = useTheme();
   const headline = result.winner === 0 ? 'You won the hand!' : result.winner === 1 ? 'They won this one' : 'A level hand';
@@ -125,7 +125,7 @@ export function ResultSheet({ visible, result, match, xp, levelUp, practice, not
       {xp ? <XpPanel xp={xp} levelUp={levelUp} /> : practice ? (
         <Text style={{ fontFamily: fonts.body, color: t.textDim }}>Practice hand: no XP, and it does not count in your stats.</Text>
       ) : null}
-      <Button label="Next hand" size="lg" onPress={onNext} />
+      <Button label={nextLabel ?? 'Next hand'} size="lg" onPress={onNext} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button label="See all hands" kind="ghost" style={{ flex: 1 }} onPress={onAllHands} />
         <Button label="Score sheet" kind="ghost" style={{ flex: 1 }} onPress={onScoreSheet} />

@@ -8,6 +8,8 @@ import { Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nuni
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SettingsProvider } from '@/state/settings';
 import { AccountProvider, useAccount } from '@/state/account';
+import { TablesProvider } from '@/state/tables';
+import { InvitePopup } from '@/components/InvitePopup';
 import { FriendsProvider } from '@/state/friends';
 import { useTheme } from '@/theme';
 
@@ -22,7 +24,9 @@ export default function RootLayout() {
         <SettingsProvider>
           <FriendsProvider>
             <StatusBar style="light" />
-            <Routes />
+            <TablesProvider>
+              <Routes />
+            </TablesProvider>
           </FriendsProvider>
         </SettingsProvider>
       </AccountProvider>
@@ -39,11 +43,13 @@ function Routes() {
   }, [ready]);
   if (!ready) return null;
   return (
+    <>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.felt2 }, animation: 'slide_from_right' }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="new-game" />
         <Stack.Screen name="game" options={{ animation: 'fade' }} />
+        <Stack.Screen name="table" options={{ animation: 'fade' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
@@ -51,5 +57,7 @@ function Routes() {
       <Stack.Screen name="how-to-play" />
       <Stack.Screen name="cards" />
     </Stack>
+    {signedIn && <InvitePopup />}
+    </>
   );
 }

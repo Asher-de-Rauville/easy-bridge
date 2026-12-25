@@ -19,3 +19,6 @@ export type { AiOptions, AiDecision, Difficulty } from './ai/index';
 export * from './solo';
 export * from './identity';
 export * from './leaderboard';
+export * from './online';
+export * from './tables';
+export * from './tableService';

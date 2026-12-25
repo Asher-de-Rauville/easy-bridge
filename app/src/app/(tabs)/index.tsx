@@ -1,15 +1,19 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, Text } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { levelProgress } from '@easy-bridge/engine';
 import { Body, Button, H1, LinkRow, Panel, ProgressBar, Screen } from '@/components/ui';
 import { PlayingCard } from '@/components/cards/PlayingCard';
 import { useAccount } from '@/state/account';
+import { useTables } from '@/state/tables';
+import { GAME_TYPES } from '@/game/types';
 import { fonts, useTheme } from '@/theme';
 
 export default function Home() {
   const t = useTheme();
-  const { profile } = useAccount();
+  const { profile, mode } = useAccount();
+  const { tables, refresh } = useTables();
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   const p = levelProgress(profile.xp);
   const first = profile.name.trim().split(/\s+/)[0];
   return (
@@ -34,7 +38,21 @@ export default function Home() {
       </Panel>
 
       <Button label="Play vs computer" size="lg" onPress={() => router.push('/new-game')} />
-      <Button label="Play with friends" size="lg" kind="ghost" onPress={() => router.navigate('/friends')} />
+      <Button label="Play with friends" size="lg" kind="ghost"
+        onPress={() => (mode === 'server' ? router.push({ pathname: '/new-game', params: { online: '1' } }) : router.navigate('/friends'))} />
+
+      {tables.map((tb) => (
+        <Panel key={tb.tableId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: t.gold }}>
+          <View style={{ flex: 1 }}>
+            <Body bold>{tb.status === 'playing' ? 'Your game is still on' : 'Your table is open'}</Body>
+            <Body dim style={{ fontSize: 14 }}>
+              {GAME_TYPES.find((g) => g.type === tb.type)?.name ?? 'Bridge'} · table {tb.code} · {tb.people} {tb.people === 1 ? 'player' : 'players'}
+            </Body>
+          </View>
+          <Button label="Go back" size="sm" accessibilityLabel={`Go back to table ${tb.code}`}
+            onPress={() => router.push({ pathname: '/table', params: { id: tb.tableId } })} />
+        </Panel>
+      ))}
 
       <View style={{ gap: 10, marginTop: 6 }}>
         <LinkRow label="How to play" onPress={() => router.push('/how-to-play')} />

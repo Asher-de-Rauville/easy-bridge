@@ -1,13 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { levelForXp, rankLeaderboard } from '@easy-bridge/engine';
 import { Body, Button, H1, H3, Panel, Screen } from '@/components/ui';
+import { Initials } from '@/components/ui/Initials';
 import { Message } from '@/components/ui/Form';
 import { Sheet } from '@/components/table/Modals';
 import { fullName, initialsOf, useAccount } from '@/state/account';
 import { Friend, FriendRequest, useFriends } from '@/state/friends';
+import { useTables } from '@/state/tables';
 import { buzz, tap } from '@/sound/feedback';
 import { fonts, radius, useTheme } from '@/theme';
 
@@ -33,6 +35,14 @@ export default function Friends() {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Friend | null>(null);
+  const tables = useTables();
+  /** Invite a friend to your open table, or open one for them. */
+  const invite = async (id: string, name: string) => {
+    const first = name.trim().split(/\s+/)[0] || name;
+    const text = await tables.inviteFriend(id, first);
+    if (text) setNotice({ ok: !text.startsWith('Could not'), text });
+    else router.push({ pathname: '/new-game', params: { online: '1', invite: id } });
+  };
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -117,7 +127,8 @@ export default function Friends() {
         {board.map(({ player, rank, winRate }) => (
           <LeaderRow key={player.id} rank={rank} name={player.name} xp={player.xp} played={player.played} won={player.won}
             winRate={winRate} me={player.me}
-            onPress={player.me ? undefined : () => { tap(); setOpen(friends.friends.find((f) => f.id === player.id) ?? null); }} />
+            onPress={player.me ? undefined : () => { tap(); setOpen(friends.friends.find((f) => f.id === player.id) ?? null); }}
+            onInvite={player.me ? undefined : () => { tap(); invite(player.id, player.name); }} />
         ))}
         {friends.loaded && friends.friends.length === 0 && (
           <Body dim style={{ fontSize: 14, textAlign: 'center', marginTop: 4 }}>Add friends to see who comes out on top.</Body>
@@ -147,23 +158,15 @@ export default function Friends() {
       <JoinTable />
 
       {adding && <AddFriend onClose={() => setAdding(false)} />}
-      {open && <FriendSheet friend={open} onClose={() => setOpen(null)} onRemoved={(text) => { setOpen(null); setNotice({ ok: true, text }); }} />}
+      {open && <FriendSheet friend={open} onClose={() => setOpen(null)} onRemoved={(text) => { setOpen(null); setNotice({ ok: true, text }); }}
+        onInvite={() => { const f = open; setOpen(null); invite(f.id, nameOf(f)); }} />}
     </Screen>
   );
 }
 
-function Initials({ name, size = 44 }: { name: string; size?: number }) {
-  const t = useTheme();
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fonts.heading, fontSize: size * 0.4, color: t.text }}>{initialsOf({ name, surname: '' })}</Text>
-    </View>
-  );
-}
 
-function LeaderRow({ rank, name, xp, played, won, winRate, me, onPress }: {
-  rank: number; name: string; xp: number; played: number; won: number; winRate: number; me: boolean; onPress?: () => void;
+function LeaderRow({ rank, name, xp, played, won, winRate, me, onPress, onInvite }: {
+  rank: number; name: string; xp: number; played: number; won: number; winRate: number; me: boolean; onPress?: () => void; onInvite?: () => void;
 }) {
   const t = useTheme();
   const medal = rank <= 3 ? t.medals[rank - 1] : null;
@@ -191,6 +194,12 @@ function LeaderRow({ rank, name, xp, played, won, winRate, me, onPress }: {
         <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: t.gold }}>{winRate}%</Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 12, color: t.textDim }}>{xp} XP</Text>
       </View>
+      {onInvite && (
+        <Pressable onPress={onInvite} accessibilityRole="button" accessibilityLabel={`Invite ${name} to play`} hitSlop={6}
+          style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 10, borderRadius: 20, justifyContent: 'center', backgroundColor: t.gold, opacity: pressed ? 0.8 : 1 })}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: t.goldInk }}>Invite</Text>
+        </Pressable>
+      )}
     </Pressable>
   );
 }
@@ -233,7 +242,9 @@ function AddFriend({ onClose }: { onClose: () => void }) {
   );
 }
 
-function FriendSheet({ friend, onClose, onRemoved }: { friend: Friend; onClose: () => void; onRemoved: (text: string) => void }) {
+function FriendSheet({ friend, onClose, onRemoved, onInvite }: {
+  friend: Friend; onClose: () => void; onRemoved: (text: string) => void; onInvite: () => void;
+}) {
   const { remove } = useFriends();
   const [confirm, setConfirm] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -243,7 +254,6 @@ function FriendSheet({ friend, onClose, onRemoved }: { friend: Friend; onClose: 
     <Sheet visible onClose={onClose} title={name}>
       <Body dim>Player ID {spacedId(friend.playerId)} · Level {levelForXp(friend.xp)}</Body>
       <Body>Won {friend.won} of {friend.played} games ({rate}%) · {friend.xp} XP</Body>
-      <Body dim style={{ fontSize: 14 }}>Inviting friends to your table comes with online play, in the next update.</Body>
       <Message text={problem} />
       {confirm ? (
         <>
@@ -256,6 +266,7 @@ function FriendSheet({ friend, onClose, onRemoved }: { friend: Friend; onClose: 
         </>
       ) : (
         <>
+          <Button label="Invite to play" onPress={onInvite} />
           <Button label="Remove friend" kind="danger" onPress={() => setConfirm(true)} />
           <Button label="Close" kind="ghost" onPress={onClose} />
         </>
@@ -264,17 +275,30 @@ function FriendSheet({ friend, onClose, onRemoved }: { friend: Friend; onClose: 
   );
 }
 
-/** Joining a friend's table by code arrives with online play (stage 5). */
+/** Join a friend's table with its 4-letter code. */
 function JoinTable() {
+  const { joinByCode } = useTables();
   const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const join = async () => {
+    if (code.length !== 4 || busy) return;
+    setBusy(true);
+    setProblem(null);
+    const p = await joinByCode(code);
+    setBusy(false);
+    if (p) { setProblem(p); buzz('warning'); } else setCode('');
+  };
   return (
     <Panel>
       <H3>Join a table</H3>
-      <Body dim>Got a 4-letter table code from a friend? You’ll be able to join with it once online play is switched on.</Body>
+      <Body dim>Got a 4-letter table code from a friend? Type it here.</Body>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <TextInput
           value={code}
-          onChangeText={(v) => setCode(v.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 4))}
+          onChangeText={(v) => { setCode(v.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 4)); setProblem(null); }}
+          onSubmitEditing={join}
+          returnKeyType="go"
           placeholder="ABCD"
           placeholderTextColor="rgba(255,255,255,0.35)"
           autoCapitalize="characters"
@@ -282,8 +306,9 @@ function JoinTable() {
           style={{ flex: 1, minHeight: 52, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.3)', color: '#fff', paddingHorizontal: 16,
             fontFamily: fonts.heading, fontSize: 26, letterSpacing: 8 }}
         />
-        <Button label="Join" disabled />
+        <Button label={busy ? '…' : 'Join'} disabled={code.length !== 4 || busy} onPress={join} accessibilityLabel="Join the table" />
       </View>
+      <Message text={problem} />
     </Panel>
   );
 }

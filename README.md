@@ -27,9 +27,12 @@ npm start
 A QR code appears. On iPhone, scan it with the Camera app; on Android, scan it from inside Expo Go.
 If your Wi-Fi blocks devices from seeing each other, run `npm start -- --tunnel` instead.
 
-What works so far (stage 2): playing against the computer in every type of bridge, with hints, undo, last trick,
-play-out, score sheets, all four hands after the deal, XP and levels, sound, vibration, settings, How to play and The cards.
-Progress and settings are kept on the phone for now; accounts, friends and online play come in the next stages.
+What works so far:
+
+- Playing against the computer in every type of bridge, with hints, undo, last trick, play-out, score sheets, all four hands after the deal, XP and levels, sound, vibration, settings, How to play and The cards.
+- Accounts (name, phone number and password), Player IDs, and XP and stats checked by the server.
+- Friends: add by Player ID, requests to accept or decline, and a leaderboard.
+- Online play: open a table, invite friends or give them its 4-letter code, and play with the computer in any empty seat. If someone loses their connection, the computer plays for them after 15 seconds until they come back.
 
 ## Engine
 
@@ -48,6 +51,7 @@ What it covers:
   - Bidding is natural point-count bidding with Stayman, Jacoby transfers, Blackwood, takeout doubles, weak twos and penalty doubles. Every call comes with a plain-English reason, which hints reuse.
   - Card play: Beginner uses rules of thumb; Normal and Expert look ahead over sampled layouts of the unseen cards. Expert also uses what the bidding showed.
 - **Server replays:** every computer decision is deterministic for a given deal seed, so the server can replay a game and check it.
+- **Online tables** (`online.ts`, `tables.ts`, `tableService.ts`): who plays each seat, what each player may see, turning the table so every player sits South, and every request the `table` server function handles.
 
 ## Server (Supabase)
 
@@ -61,8 +65,9 @@ XP, so XP can't be made up on the phone.
 - `supabase/migrations/`: tables and their access rules:
   - Players can read their own profile, their friends' and those of players they have a request with, and change only their own name.
   - Friend requests, answers and removals go through database functions that check the rules.
+  - Online tables: players can see the tables they sit at or are invited to. The game itself, with every hand, is in `table_games`, which no player can read; the server sends each player only their own cards, plus dummy once it is face up.
   - XP and stats change only through the server.
-- `supabase/functions/`: `sign-up` (name, phone number and password; no e-mail or text messages), `start-solo-hand`, `finish-solo-hand`, `delete-account`.
+- `supabase/functions/`: `sign-up` (name, phone number and password; no e-mail or text messages), `start-solo-hand`, `finish-solo-hand`, `delete-account`, and `table`, which runs online tables: it deals, checks every call and card, moves for computer seats and absent players, scores, and awards XP to each player.
 - `.github/workflows/supabase.yml` deploys both on every push to `main`. It
   needs three repository secrets: `SUPABASE_ACCESS_TOKEN`,
   `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.

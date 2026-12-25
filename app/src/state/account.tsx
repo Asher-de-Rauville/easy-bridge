@@ -49,7 +49,8 @@ interface AccountContext {
   record: (xp: number, won: boolean) => { levelUp: boolean; level: number };
   /** Server mode: the profile the server sent back after scoring a hand. */
   setServerProfile: (row: ProfileRow) => void;
-  refreshProfile: () => Promise<void>;
+  /** Fetch the profile again (after XP was awarded); resolves to it, or null. */
+  refreshProfile: () => Promise<Profile | null>;
   /** Make an account, then log in. `phone` is in international form ("+27821234567"). */
   signUp: (name: string, phone: string, password: string) => Promise<AuthResult>;
   signIn: (phone: string, password: string) => Promise<AuthResult>;
@@ -93,10 +94,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const saveLocal = (p: Profile) => { setProfile(p); AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(p)).catch(() => {}); };
 
   // ---- Server mode ------------------------------------------------------------------------------
-  const loadProfile = useCallback(async (s: Session | null) => {
-    if (!supabase || !s) { setProfile(EMPTY); return; }
+  const loadProfile = useCallback(async (s: Session | null): Promise<Profile | null> => {
+    if (!supabase || !s) { setProfile(EMPTY); return null; }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
-    if (data) setProfile(fromRow(data as ProfileRow));
+    if (!data) return null;
+    const p = fromRow(data as ProfileRow);
+    setProfile(p);
+    return p;
   }, []);
 
   useEffect(() => {
