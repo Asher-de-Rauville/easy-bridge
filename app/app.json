@@ -9,7 +9,6 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.easybridge.app",
-      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -23,7 +22,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.easybridge.app",
-      "versionCode": 1,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -68,6 +66,12 @@
       "typedRoutes": false,
       "baseUrl": "/easy-bridge"
     },
-    "description": "Contract bridge made easy: play against friendly computer players or with friends online."
+    "description": "Contract bridge made easy: play against friendly computer players or with friends online.",
+    "owner": "asher.10",
+    "extra": {
+      "eas": {
+        "projectId": "5d3f2966-7a6c-4a6a-a081-ef1cad613bed"
+      }
+    }
   }
 }
