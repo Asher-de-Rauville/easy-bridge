@@ -52,6 +52,7 @@ function Routes() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="new-game" />
+        <Stack.Screen name="game-options" />
         <Stack.Screen name="game" options={{ animation: 'fade' }} />
         <Stack.Screen name="table" options={{ animation: 'fade' }} />
       </Stack.Protected>
